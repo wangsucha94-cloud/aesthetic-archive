@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aesthetic Archive</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<style>
+  :root{
+    --ink:#0a0a0a;
+    --paper:#f4f2ee;
+    --paper-2:#e9e6e0;
+    --line:rgba(244,242,238,0.18);
+    --line-soft:rgba(244,242,238,0.08);
+    --muted:rgba(244,242,238,0.55);
+    --accent:#f4f2ee;
+    --sans:'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --serif:'Cormorant Garamond', 'Times New Roman', serif;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--sans);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    letter-spacing:0.01em;
+  }
+  ::selection{background:var(--paper);color:var(--ink);}
+
+  /* ===== Scroll container ===== */
+  .scroll{
+    height:100vh;
+    overflow-y:scroll;
+    scroll-snap-type:y proximity;
+    scroll-behavior:smooth;
+    scrollbar-width:none;
+  }
+  .scroll::-webkit-scrollbar{display:none;}
+  section.slide{
+    height:100vh;
+    width:100vw;
+    scroll-snap-align:start;
+    position:relative;
+    overflow:hidden;
+  }
+  /* Slide 1 sticks at the top while you scroll — Slide 2 rises up to cover it */
+  section.slide#s1{
+    position:sticky;
+    top:0;
+    z-index:1;
+  }
+  section.slide#s2{
+    position:relative;
+    z-index:2;
+    box-shadow:0 -40px 60px -30px rgba(0,0,0,0.35);
+  }
+
+  /* ===== Global chrome (sits over all slides) ===== */
+  .chrome{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:50;
+  }
+  .chrome .row{
+    position:absolute;
+    left:48px; right:48px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .chrome .row.top{top:36px;}
+  .chrome .row.bot{bottom:32px;}
+  .chrome .mark{
+    color:var(--paper);
+    letter-spacing:0.32em;
+    font-weight:500;
+  }
+  .chrome .mark .dot{
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--paper);margin-right:10px;vertical-align:middle;
+    transform:translateY(-1px);
+  }
+  .chrome .pager{display:flex;gap:18px;align-items:center;}
+  .chrome .pager .n{color:var(--paper);}
+  .chrome .pager .bar{
+    width:64px;height:1px;background:var(--line);position:relative;overflow:hidden;
+  }
+  .chrome .pager .bar i{
+    position:absolute;left:0;top:0;height:100%;width:50%;background:var(--paper);
+    transition:transform .8s cubic-bezier(.7,.0,.2,1);
+  }
+  .chrome .copyright{font-feature-settings:"tnum";}
+
+  /* ===== Slide 1: Hero ===== */
+  #s1{background:#070707;cursor:none;}
+  #s1 *{cursor:none;}
+
+  /* ===== Slide 2: custom dot cursor ===== */
+  #s2{cursor:none;}
+  #s2 *{cursor:none;}
+  #s2 a, #s2 .thumb, #s2 .thumb-cell{cursor:none;}
+  .s2-cursor{
+    position:fixed;
+    top:0; left:0;
+    width:18px; height:18px;
+    border-radius:50%;
+    pointer-events:none;
+    transform:translate(-50%,-50%);
+    z-index:120;
+    opacity:0;
+    transition:opacity .2s ease, width .25s cubic-bezier(.6,.0,.2,1),
+               height .25s cubic-bezier(.6,.0,.2,1), background-color .2s ease;
+    will-change:transform;
+    mix-blend-mode:difference;
+    background:#f4f2ee;
+  }
+  body[data-slide="2"] .s2-cursor{ opacity:1; }
+  .s2-cursor.hover{ width:56px; height:56px; }
+  #s1 canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;
+    z-index:3;
+    pointer-events:none;
+  }
+  #s1 .hero-title{
+    /* Measurement reference only — Canvas renders the visible text */
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    z-index:1;
+    pointer-events:none;
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:clamp(96px, 16vw, 320px);
+    line-height:0.95;
+    letter-spacing:-0.045em;
+    color:var(--paper);
+    text-align:center;
+    white-space:nowrap;
+    user-select:none;
+    visibility:hidden;
+  }
+  body[data-slide="1"] .rail{opacity:0;}
+  #s1 .scrollhint{
+    position:absolute;left:50%;bottom:54px;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    color:rgba(244,242,238,0.5);
+    font-family:var(--mono);font-size:10px;letter-spacing:0.32em;text-transform:uppercase;
+  }
+  #s1 .scrollhint .line{
+    width:1px;height:36px;background:linear-gradient(to bottom, transparent, var(--paper));
+    animation:scrollPulse 2.4s ease-in-out infinite;
+    transform-origin:top;
+  }
+  @keyframes scrollPulse{
+    0%,100%{transform:scaleY(0.2);opacity:0.3;}
+    50%{transform:scaleY(1);opacity:0.9;}
+  }
+
+  /* ===== Slide 2: Photography portfolio (light theme) ===== */
+  #s2{
+    background:#ffffff;
+    color:#0a0a0a;
+  }
+  body[data-slide="2"]{ background:#ffffff; }
+  body[data-slide="2"] .rail{ background:rgba(10,10,10,0.07); }
+  body[data-slide="2"] .chrome .row.top{ display:none; }
+  body[data-slide="2"] .chrome .row.bot{ display:none; }
+  .nav{
+    position:absolute;top:36px;left:48px;right:48px;
+    display:flex;align-items:center;justify-content:flex-start;
+    z-index:6;
+  }
+  .nav .left{ display:flex;gap:48px; }
+  .nav .left a{
+    color:rgba(10,10,10,0.45);
+    font-family:var(--sans);
+    font-size:11px;
+    letter-spacing:0.26em;
+    text-transform:uppercase;
+    font-weight:500;
+    text-decoration:none;
+    transition:color .25s ease;
+  }
+  .nav .left a:hover{ color:#0a0a0a; }
+  .nav .left a.active{ color:#0a0a0a; }
+  .nav .left a.active::before{ content:"(\00a0"; }
+  .nav .left a.active::after{ content:"\00a0)"; }
+  .nav .right{ display:none; }
+
+  .stage{
+    position:absolute;
+    top:0;
+    left:48px;
+    right:48px;
+    bottom:296px;
+    display:grid;
+    grid-template-columns: 0.6fr 1.7fr;
+    gap:48px;
+    align-items:stretch;
+  }
+
+  .lhs{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    padding-top:120px;
+  }
+
+  .lhs .body{
+    max-width:340px;
+    margin-left:120px;
+    color:#0a0a0a;
+    font-family:var(--sans);
+    font-weight:400;
+    font-size:13px;
+    line-height:1.7;
+    letter-spacing:0.005em;
+    text-align:justify;
+    word-spacing:0.08em;
+  }
+  .lhs .body .small{ display:none; }
+
+  .lhs .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;letter-spacing:0.22em;
+    color:rgba(10,10,10,0.55);
+    text-transform:none;
+    margin-bottom:24px;
+  }
+  .lhs .eyebrow .tick{ display:none; }
+
+  .title{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:clamp(64px, 7.5vw, 132px);
+    line-height:0.92;
+    letter-spacing:-0.045em;
+    margin-top:0;
+    color:#0a0a0a;
+    text-transform:uppercase;
+  }
+  .title .dot{color:#0a0a0a;}
+  .title-sub{ display:none; }
+
+  .lhs-bottom{ display:flex; flex-direction:column; align-items:flex-start; }
+
+  .rhs{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    padding-top:24px;
+  }
+  .frame{
+    position:relative;
+    flex:1;
+    overflow:hidden;
+    background:#0a0a0a;
+    aspect-ratio: 3 / 4;
+    justify-self:end;
+    margin-left:auto;
+    width:auto;
+  }
+  .frame::before{
+    content:"";position:absolute;inset:0;
+    border:none;
+    pointer-events:none;z-index:3;
+  }
+  .frame .img{
+    position:absolute;inset:0;
+    background-size:cover;
+    background-position:center;
+    opacity:0;
+    transform:scale(1.04);
+    transition:opacity 1s cubic-bezier(.7,0,.2,1), transform 2s cubic-bezier(.7,0,.2,1);
+    filter:contrast(1.02);
+  }
+  .frame .img.active{opacity:1;transform:scale(1);}
+  .frame::after{ display:none; }
+  .img-meta,.img-corner,.bracket{ display:none; }
+
+  .img-caption{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.24em;
+    text-transform:uppercase;
+    color:#0a0a0a;
+  }
+  .img-caption .cap-title{
+    color:#0a0a0a;
+    letter-spacing:0.26em;
+  }
+
+  /* Thumbnail strip */
+  .strip-wrap{
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:286px;
+    padding:20px 48px 28px;
+    z-index:4;
+  }
+  .strip-head{ display:none; }
+  .strip{
+    position:relative;
+    overflow:hidden;
+    height:100%;
+    cursor:default;
+    user-select:none;
+  }
+  .strip-track{
+    display:flex;
+    gap:16px;
+    will-change:transform;
+    height:100%;
+    align-items:flex-end;
+  }
+  .strip-track .thumb-cell{ height:100%; justify-content:flex-end; }
+  .thumb-cell{
+    position:relative;
+    flex:0 0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .thumb-cell .num-label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.24em;
+    color:#0a0a0a;
+    line-height:1;
+    padding-left:2px;
+  }
+  .thumb{
+    position:relative;
+    width:148px;
+    height:198px;
+    overflow:hidden;
+    background:#0a0a0a;
+    cursor:pointer;
+    transition:transform .5s cubic-bezier(.7,0,.2,1);
+  }
+  .thumb .ti{
+    position:absolute;inset:0;
+    background-size:cover;background-position:center;
+    transition:transform .8s cubic-bezier(.7,0,.2,1), filter .5s ease, opacity .5s ease;
+    filter:contrast(1.02);
+    opacity:1;
+  }
+  .thumb:hover .ti{transform:scale(1.05);}
+  .thumb .tn{ display:none; }
+  .thumb::before{
+    content:"";position:absolute;inset:0;border:1px solid transparent;z-index:1;
+    transition:border-color .4s ease;
+  }
+  .thumb.active .ti{filter:grayscale(0) contrast(1.06) brightness(1);opacity:1;}
+  .thumb.active::before{border-color:#0a0a0a;}
+
+  .bracket{position:absolute;width:18px;height:18px;border:1px solid rgba(244,242,238,0.5);z-index:4;}
+  .bracket.tl{top:14px;left:14px;border-right:none;border-bottom:none;}
+  .bracket.tr{top:14px;right:14px;border-left:none;border-bottom:none;}
+  .bracket.bl{bottom:14px;left:14px;border-right:none;border-top:none;}
+  .bracket.br{bottom:14px;right:14px;border-left:none;border-top:none;}
+
+  /* ===== Side rails ===== */
+  .rail{
+    position:fixed;top:0;bottom:0;width:1px;background:var(--line-soft);
+    z-index:40;pointer-events:none;
+  }
+  .rail.l{left:32px;} .rail.r{right:32px;}
+
+  body[data-slide="1"] .chrome{opacity:0;}
+  body[data-slide="2"] #chrome-mark, body[data-slide="2"] #chrome-loc{opacity:0;}
+
+  /* ===== Preloader ===== */
+  .preload{
+    position:fixed;inset:0;background:#070707;z-index:200;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:18px;
+    transition:opacity .8s ease, visibility .8s;
+  }
+  .preload.gone{opacity:0;visibility:hidden;}
+  .preload .word{
+    font-family:var(--serif);font-style:italic;font-size:28px;color:var(--paper);
+    letter-spacing:0.02em;
+  }
+  .preload .bar{width:160px;height:1px;background:var(--line);overflow:hidden;}
+  .preload .bar i{display:block;height:100%;width:0;background:var(--paper);transition:width .4s linear;}
+</style>
+</head>
+<body data-slide="1">
+
+  <!-- side rails -->
+  <div class="rail l"></div>
+  <div class="rail r"></div>
+
+  <!-- preloader -->
+  <div class="preload" id="preload">
+    <div class="word">aesthetic archive</div>
+    <div class="bar"><i id="preBar"></i></div>
+  </div>
+
+  <!-- top/bottom chrome -->
+  <div class="chrome">
+    <div class="row top">
+      <div class="mark" id="chrome-mark"><span class="dot"></span>AA · ARCHIVE №.07</div>
+      <div class="pager">
+        <span class="n" id="pgCur">01</span>
+        <div class="bar"><i id="pgFill"></i></div>
+        <span>02</span>
+      </div>
+      <div id="chrome-loc">37.5665° N / 126.9780° E</div>
+    </div>
+    <div class="row bot">
+      <div class="copyright">© MMXXVI — AESTHETIC ARCHIVE STUDIO</div>
+      <div>VOL. 01 — SILENT FRAMES</div>
+      <div>EST. 2026</div>
+    </div>
+  </div>
+
+  <!-- Section 2 custom dot cursor -->
+  <div class="s2-cursor" id="s2cursor"></div>
+
+  <main class="scroll" id="scroll">
+    <!-- ============ Slide 1: Hero ============ -->
+    <section class="slide" id="s1">
+      <canvas id="particles"></canvas>
+      <h1 class="hero-title">Aesthetic Archive</h1>
+      <div class="scrollhint">
+        <span>Scroll</span>
+        <span class="line"></span>
+      </div>
+    </section>
+
+    <!-- ============ Slide 2: Portfolio ============ -->
+    <section class="slide" id="s2">
+      <nav class="nav">
+        <div class="left">
+          <a href="#">Home</a>
+          <a href="#">About</a>
+          <a href="#" class="active">Photography</a>
+          <a href="#">Archive</a>
+          <a href="#">Contact</a>
+        </div>
+      </nav>
+
+      <div class="stage">
+        <div class="lhs">
+          <p class="body">
+            In Silent Frames by Aesthetic Archive, every plate captures more than a face — it reveals a pause, a state of being. Shot in natural light, each image is a quiet confrontation with stillness, stripped of distraction and full of intent, intimacy, and the slow weight of attention.
+          </p>
+          <div class="lhs-bottom">
+            <div class="eyebrow"><span id="capCount">(&nbsp;01 / 13&nbsp;)</span></div>
+            <h1 class="title">Silent<br/>Frames<span class="dot">.</span></h1>
+          </div>
+        </div>
+
+        <div class="rhs">
+          <div class="frame" id="frame"></div>
+        </div>
+      </div>
+
+      <div class="strip-wrap">
+        <div class="strip" id="strip">
+          <div class="strip-track" id="stripTrack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const IMG_COUNT = 13;
+const IMG_PATH  = (i) => `project/images/${i}.png`;
+
+/* ============================================================
+   PRELOAD
+   ============================================================ */
+const preBar = document.getElementById('preBar');
+const preEl  = document.getElementById('preload');
+
+function preload(){
+  let loaded = 0;
+  return new Promise(resolve => {
+    for(let i = 1; i <= IMG_COUNT; i++){
+      const im = new Image();
+      im.onload = im.onerror = () => {
+        loaded++;
+        preBar.style.width = (loaded / IMG_COUNT * 100) + '%';
+        if(loaded === IMG_COUNT) resolve();
+      };
+      im.src = IMG_PATH(i);
+    }
+  });
+}
+
+/* ============================================================
+   SLIDE 1 — PARTICLE TEXT
+   Canvas renders sharp gothic "Aesthetic Archive" via ctx.fillText.
+   Mouse proximity converts text pixels into sand-grain particles
+   that disperse outward and spring back to their exact origins.
+   ============================================================ */
+(function particleText(){
+  const canvas = document.getElementById('particles');
+  const ctx    = canvas.getContext('2d');
+  const h1     = document.querySelector('#s1 .hero-title');
+  const LINES  = ['Aesthetic', 'Archive'];
+
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0;
+  let points     = [];
+  let textFont   = '';
+  let textLS     = 'normal';
+  let lineHeight = 0;
+  const mouse    = { x: -9999, y: -9999, sx: -9999, sy: -9999, active: false };
+
+  function size(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width  = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    build();
+  }
+
+  function build(){
+    const cs         = getComputedStyle(h1);
+    const fontSize   = parseFloat(cs.fontSize);
+    const fontWeight = cs.fontWeight || '600';
+    const fontFamily = cs.fontFamily || 'Inter, "Helvetica Neue", Arial, sans-serif';
+    textFont = `${fontWeight} ${fontSize}px ${fontFamily}`;
+    textLS   = cs.letterSpacing || 'normal';
+
+    // Rasterise text to an offscreen canvas to extract pixel origins
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    o.fillStyle = '#fff';
+    o.textAlign = 'center';
+    o.textBaseline = 'middle';
+    o.font = textFont;
+    try { if('letterSpacing' in o) o.letterSpacing = textLS; } catch(e){}
+
+    const lh = fontSize * 1.02;
+    const cy = H / 2;
+    LINES.forEach((ln, i) => {
+      const y = cy + (i - (LINES.length - 1) / 2) * lh;
+      o.fillText(ln, W / 2, y);
+    });
+
+    const img  = o.getImageData(0, 0, W, H).data;
+    const step = 2;
+    const arr  = [];
+    for(let y = 0; y < H; y += step){
+      for(let x = 0; x < W; x += step){
+        const alpha = img[(y * W + x) * 4 + 3];
+        if(alpha > 50){
+          arr.push({
+            ox: x, oy: y,
+            x: x, y: y,
+            vx: 0, vy: 0,
+            r: 0.25 + Math.random() * 0.3,
+            a: 0.6 + Math.random() * 0.3,
+            t: 0,
+            active: false,
+          });
+          // Extra grain on solid pixels for density
+          if(alpha > 200){
+            arr.push({
+              ox: x + (Math.random() - 0.5) * 0.7,
+              oy: y + (Math.random() - 0.5) * 0.7,
+              x: x, y: y,
+              vx: 0, vy: 0,
+              r: 0.4 + Math.random() * 0.5,
+              a: 0.92 + Math.random() * 0.08,
+              t: 0,
+              active: false,
+            });
+          }
+        }
+      }
+    }
+    points     = arr;
+    lineHeight = fontSize * 1.02;
+  }
+
+  function onMove(e){
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+    if(!mouse.active){ mouse.sx = mouse.x; mouse.sy = mouse.y; }
+    mouse.active = (mouse.x >= 0 && mouse.x <= W && mouse.y >= 0 && mouse.y <= H);
+  }
+  function onLeave(){
+    mouse.active = false;
+    mouse.x = mouse.y = mouse.sx = mouse.sy = -9999;
+  }
+  window.addEventListener('mousemove',  onMove,  { passive: true });
+  window.addEventListener('mouseleave', onLeave);
+  canvas.addEventListener('touchmove',  e => { if(e.touches[0]) onMove(e.touches[0]); }, { passive: true });
+  canvas.addEventListener('touchend',   onLeave);
+
+  /* Physics constants — tuned for: fast response, wide dispersion, clean return */
+  const RADIUS     = 105;    // cursor force-ball radius (px)
+  const KICK       = 14.0;   // initial impulse on activation
+  const PUSH       = 5.0;    // sustained outward force inside ball
+  const SWIRL      = 0.06;   // subtle tangential swirl
+  const INSIDE_FRC = 0.985;  // near-frictionless inside → max exit momentum
+  const TAIL_LEN   = 9;      // frames before spring ramps in
+  const FRC_HIGH   = 0.97;   // friction during free-flight
+  const FRC_LOW    = 0.50;   // friction during recovery snap
+  const SPRING_MAX = 0.32;   // magnetic return strength
+  const MOUSE_LERP = 1.0;    // instant cursor tracking
+  const R2         = RADIUS * RADIUS;
+  const ACT_RADIUS = RADIUS * 1.55;   // feathered activation zone
+  const AR2        = ACT_RADIUS * ACT_RADIUS;
+  const HOLE_R     = 1.85;            // hole radius per pixel
+
+  function tick(){
+    ctx.clearRect(0, 0, W, H);
+
+    // Smooth mouse position
+    if(mouse.active){
+      mouse.sx += (mouse.x - mouse.sx) * MOUSE_LERP;
+      mouse.sy += (mouse.y - mouse.sy) * MOUSE_LERP;
+    }
+
+    // 1) Render sharp text every frame
+    ctx.fillStyle    = '#f4f2ee';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font         = textFont;
+    try { if('letterSpacing' in ctx) ctx.letterSpacing = textLS; } catch(e){}
+    {
+      const cy = H / 2;
+      for(let i = 0; i < LINES.length; i++){
+        const y = cy + (i - (LINES.length - 1) / 2) * lineHeight;
+        ctx.fillText(LINES[i], W / 2, y);
+      }
+    }
+
+    // 2) Activate dormant origins inside the force field
+    const mActive = mouse.active;
+    const mx = mouse.sx, my = mouse.sy;
+    if(mActive){
+      for(let i = 0; i < points.length; i++){
+        const p = points[i];
+        if(p.active) continue;
+        const dx = p.ox - mx, dy = p.oy - my;
+        if(dx < -ACT_RADIUS || dx > ACT_RADIUS || dy < -ACT_RADIUS || dy > ACT_RADIUS) continue;
+        const d2a = dx * dx + dy * dy;
+        if(d2a >= AR2) continue;
+        if(d2a >= R2){
+          // feather zone — probabilistic fade at edge
+          const d = Math.sqrt(d2a);
+          const e = 1 - (d - RADIUS) / (ACT_RADIUS - RADIUS);
+          if(Math.random() > e * e * 0.85) continue;
+        }
+        const d  = Math.sqrt(d2a) || 0.001;
+        const f  = Math.max(0, 1 - d / RADIUS);
+        p.active = true;
+        p.t      = 0;
+        p.x = p.ox; p.y = p.oy;
+        // Outward kick with wide angular jitter
+        const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.4;
+        const k   = KICK * (0.55 + f * 1.6) * (0.8 + Math.random() * 0.45);
+        p.vx = Math.cos(ang) * k;
+        p.vy = Math.sin(ang) * k;
+      }
+    }
+
+    // 3) Cut holes in the text at every active origin
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    for(let i = 0; i < points.length; i++){
+      const p = points[i];
+      if(!p.active) continue;
+      const dxo = p.x - p.ox, dyo = p.y - p.oy;
+      const dispSq = dxo * dxo + dyo * dyo;
+      let hr;
+      if(mActive){
+        const dxm = p.ox - mx, dym = p.oy - my;
+        if(dxm * dxm + dym * dym < R2){
+          hr = HOLE_R * 1.6;  // full erase while cursor is over origin
+        } else {
+          hr = HOLE_R * Math.min(1, dispSq / 9);
+          if(hr < 0.1) continue;
+        }
+      } else {
+        hr = HOLE_R * Math.min(1, dispSq / 9);
+        if(hr < 0.1) continue;
+      }
+      ctx.moveTo(p.ox + hr, p.oy);
+      ctx.arc(p.ox, p.oy, hr, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 4) Physics update + batched draw
+    const bandLists = [[], [], []];
+    for(let i = 0; i < points.length; i++){
+      const p = points[i];
+      if(!p.active) continue;
+
+      const dx = p.x - mx, dy = p.y - my;
+      const d2 = dx * dx + dy * dy;
+
+      if(mActive && d2 < R2){
+        // Inside field — build velocity, strong outward push repels re-entry
+        const d  = Math.sqrt(d2) || 0.001;
+        const ux = dx / d, uy = dy / d;
+        const f  = 1 - d / RADIUS;
+        p.vx += ux * PUSH * f;
+        p.vy += uy * PUSH * f;
+        p.vx += (-uy) * SWIRL * f;
+        p.vy += ( ux) * SWIRL * f;
+        p.vx *= INSIDE_FRC;
+        p.vy *= INSIDE_FRC;
+        p.x  += p.vx;
+        p.y  += p.vy;
+        p.t   = 0;
+      } else {
+        // Outside — spring grows in smoothly; friction tightens over time
+        const tn    = Math.min(1, p.t / TAIL_LEN);
+        const eased = tn * tn;
+        const sf    = SPRING_MAX * eased;
+        const ff    = FRC_HIGH + (FRC_LOW - FRC_HIGH) * eased;
+        p.vx += (p.ox - p.x) * sf;
+        p.vy += (p.oy - p.y) * sf;
+        p.vx *= ff;
+        p.vy *= ff;
+        p.x  += p.vx;
+        p.y  += p.vy;
+        p.t++;
+
+        // Settle — re-merge into text once close, slow, and past ramp
+        const dxo = p.x - p.ox, dyo = p.y - p.oy;
+        if(p.t > TAIL_LEN * 0.6 && dxo * dxo + dyo * dyo < 1.0 && p.vx * p.vx + p.vy * p.vy < 0.05){
+          p.active = false; p.t = 0;
+          p.x = p.ox; p.y = p.oy; p.vx = p.vy = 0;
+          continue;
+        }
+      }
+
+      // Bucket by displacement for alpha falloff (dust feel)
+      const dxo    = p.x - p.ox, dyo = p.y - p.oy;
+      const dispSq = dxo * dxo + dyo * dyo;
+      const band   = dispSq < 1600 ? 0 : (dispSq < 16000 ? 1 : 2);
+      bandLists[band].push(p);
+    }
+
+    // Draw — batched by alpha band
+    const bandAlpha = [1.0, 1.0, 0.85];
+    ctx.fillStyle = '#f4f2ee';
+    for(let b = 0; b < 3; b++){
+      const list = bandLists[b];
+      if(!list.length) continue;
+      ctx.globalAlpha = bandAlpha[b];
+      ctx.beginPath();
+      for(let i = 0; i < list.length; i++){
+        const p = list[i];
+        ctx.moveTo(p.x + p.r, p.y);
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(tick);
+  }
+
+  function init(){
+    size();
+    requestAnimationFrame(tick);
+  }
+
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(init);
+  } else {
+    init();
+  }
+
+  let _rs;
+  window.addEventListener('resize', () => {
+    clearTimeout(_rs);
+    _rs = setTimeout(size, 120);
+  });
+})();
+
+/* ============================================================
+   SLIDE 2 — PORTFOLIO
+   Image swap with fade + thumbnail auto-rolling marquee
+   ============================================================ */
+(function portfolio(){
+  const frame = document.getElementById('frame');
+  const strip = document.getElementById('strip');
+  const track = document.getElementById('stripTrack');
+  const layers = [];
+
+  // Build main image layers (crossfade via .active)
+  for(let i = 1; i <= IMG_COUNT; i++){
+    const d = document.createElement('div');
+    d.className = 'img';
+    d.style.backgroundImage = `url("${IMG_PATH(i)}")`;
+    frame.appendChild(d);
+    layers.push(d);
+  }
+
+  function buildThumb(i){
+    const cell = document.createElement('div');
+    cell.className   = 'thumb-cell';
+    cell.dataset.idx = i;
+    const num = document.createElement('div');
+    num.className   = 'num-label';
+    num.textContent = `/${String(i).padStart(2, '0')}`;
+    const t = document.createElement('div');
+    t.className   = 'thumb';
+    t.dataset.idx = i;
+    t.innerHTML   = `<div class="ti" style="background-image:url('${IMG_PATH(i)}')"></div>`;
+    t.addEventListener('click', () => setActive(i));
+    cell.appendChild(num);
+    cell.appendChild(t);
+    return cell;
+  }
+  // Duplicate set for seamless wrap
+  for(let i = 1; i <= IMG_COUNT; i++) track.appendChild(buildThumb(i));
+  for(let i = 1; i <= IMG_COUNT; i++) track.appendChild(buildThumb(i));
+
+  let current = 1;
+  function setActive(i){
+    if(i === current) return;
+    layers[current - 1].classList.remove('active');
+    layers[i - 1].classList.add('active');
+    track.querySelectorAll('.thumb').forEach(el => {
+      el.classList.toggle('active', Number(el.dataset.idx) === i);
+    });
+    current = i;
+    const cc = document.getElementById('capCount');
+    if(cc) cc.textContent = `( ${String(i).padStart(2,'0')} / ${String(IMG_COUNT).padStart(2,'0')} )`;
+  }
+  layers[0].classList.add('active');
+  track.querySelectorAll('.thumb[data-idx="1"]').forEach(el => el.classList.add('active'));
+
+  /* ---- Auto-rolling marquee + drag-to-scrub ---- */
+  const SPEED = 22;   // px/sec base auto-roll speed
+  let offset  = 0;
+  let lastT   = performance.now();
+  let loopWidth = 0;
+  let dragging       = false;
+  let dragStartX     = 0;
+  let dragStartOffset = 0;
+  let dragMoved      = 0;
+  let lastDragX      = 0;
+  let lastDragT      = 0;
+  let velocity       = 0;  // flung momentum (px/sec)
+
+  function measure(){
+    loopWidth = track.scrollWidth / 2;
+  }
+  function wrap(x){
+    if(loopWidth <= 0) return x;
+    x = x % loopWidth;
+    if(x > 0) x -= loopWidth;
+    return x;
+  }
+
+  function rollTick(t){
+    if(loopWidth === 0) measure();
+    const dt = (t - lastT) / 1000;
+    lastT = t;
+    if(loopWidth > 0){
+      if(!dragging){
+        offset -= SPEED * dt + velocity * dt;
+        velocity *= Math.pow(0.001, dt);  // exponential decay
+        if(Math.abs(velocity) < 1) velocity = 0;
+        offset = wrap(offset);
+        track.style.transform = `translate3d(${offset}px,0,0)`;
+      }
+    }
+    requestAnimationFrame(rollTick);
+  }
+  requestAnimationFrame(() => { measure(); requestAnimationFrame(rollTick); });
+  window.addEventListener('resize', measure);
+
+  // Drag
+  strip.addEventListener('mousedown', e => {
+    dragging        = true;
+    dragStartX      = e.clientX;
+    dragStartOffset = offset;
+    dragMoved       = 0;
+    lastDragX       = e.clientX;
+    lastDragT       = performance.now();
+    velocity        = 0;
+    strip.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if(!dragging) return;
+    const dx = e.clientX - dragStartX;
+    dragMoved = Math.abs(dx);
+    offset    = wrap(dragStartOffset + dx);
+    track.style.transform = `translate3d(${offset}px,0,0)`;
+    const now = performance.now();
+    const dt  = (now - lastDragT) / 1000;
+    if(dt > 0){
+      velocity  = -((e.clientX - lastDragX) / dt);
+      lastDragX = e.clientX;
+      lastDragT = now;
+    }
+  });
+  function endDrag(){
+    if(!dragging) return;
+    dragging           = false;
+    strip.style.cursor = '';
+  }
+  window.addEventListener('mouseup',    endDrag);
+  window.addEventListener('mouseleave', endDrag);
+
+  // Touch
+  strip.addEventListener('touchstart', e => {
+    const t = e.touches[0]; if(!t) return;
+    dragging = true; dragStartX = t.clientX; dragStartOffset = offset;
+    dragMoved = 0; lastDragX = t.clientX; lastDragT = performance.now();
+    velocity = 0;
+  }, { passive: true });
+  strip.addEventListener('touchmove', e => {
+    const t = e.touches[0]; if(!t || !dragging) return;
+    const dx = t.clientX - dragStartX;
+    dragMoved = Math.abs(dx);
+    offset    = wrap(dragStartOffset + dx);
+    track.style.transform = `translate3d(${offset}px,0,0)`;
+    const now = performance.now();
+    const dt  = (now - lastDragT) / 1000;
+    if(dt > 0){ velocity = -((t.clientX - lastDragX) / dt); lastDragX = t.clientX; lastDragT = now; }
+  }, { passive: true });
+  strip.addEventListener('touchend', endDrag);
+
+  // Suppress thumb click after drag
+  strip.addEventListener('click', e => {
+    if(dragMoved > 5){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  strip.style.cursor = 'grab';
+})();
+
+/* ============================================================
+   SCROLL: cinematic snap transition + slide indicator
+   ============================================================ */
+(function scrollCtl(){
+  const scroller = document.getElementById('scroll');
+  const pgCur    = document.getElementById('pgCur');
+  const pgFill   = document.getElementById('pgFill');
+  let last = 0;
+
+  let animating = false;
+  function easeInOutCubic(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
+  function animateTo(targetTop, duration){
+    animating = true;
+    const startTop = scroller.scrollTop;
+    const startT   = performance.now();
+    function step(now){
+      const t = Math.min(1, (now - startT) / duration);
+      const k = easeInOutCubic(t);
+      scroller.scrollTop = startTop + (targetTop - startTop) * k;
+      if(t < 1) requestAnimationFrame(step);
+      else animating = false;
+    }
+    requestAnimationFrame(step);
+  }
+
+  let lastWheelT = 0;
+  scroller.addEventListener('wheel', e => {
+    if(e.target.closest('.strip')) return;  // pass through to thumbnail strip
+    if(animating){ e.preventDefault(); return; }
+    const now = performance.now();
+    if(now - lastWheelT < 80){ e.preventDefault(); return; }
+    const dir  = Math.sign(e.deltaY);
+    if(dir === 0) return;
+    const h    = window.innerHeight;
+    const cur  = Math.round(scroller.scrollTop / h);
+    const next = Math.max(0, Math.min(1, cur + dir));
+    if(next !== cur){
+      e.preventDefault();
+      lastWheelT = now;
+      animateTo(next * h, 1400);  // 1.4s ease-in-out cubic
+    }
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if(!['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(e.key)) return;
+    if(animating){ e.preventDefault(); return; }
+    const dir  = (e.key === 'ArrowUp' || e.key === 'PageUp') ? -1 : 1;
+    const h    = window.innerHeight;
+    const cur  = Math.round(scroller.scrollTop / h);
+    const next = Math.max(0, Math.min(1, cur + dir));
+    if(next !== cur){
+      e.preventDefault();
+      animateTo(next * h, 1400);
+    }
+  });
+
+  scroller.addEventListener('scroll', () => {
+    const slide = Math.round(scroller.scrollTop / window.innerHeight) + 1;
+    if(slide !== last){
+      last = slide;
+      document.body.dataset.slide = slide;
+      pgCur.textContent = String(slide).padStart(2, '0');
+      pgFill.style.transform = slide === 2 ? 'translateX(100%)' : 'translateX(0%)';
+      try { window.parent.postMessage({ slideIndexChanged: slide - 1 }, '*'); } catch(e){}
+    }
+  }, { passive: true });
+})();
+
+/* ============================================================
+   SLIDE 2 — CUSTOM DOT CURSOR
+   ============================================================ */
+(function s2Cursor(){
+  const el = document.getElementById('s2cursor');
+  if(!el) return;
+  let tx = -100, ty = -100, cx = -100, cy = -100;
+  window.addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+  function loop(){
+    cx += (tx - cx) * 0.28;
+    cy += (ty - cy) * 0.28;
+    el.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%,-50%)`;
+    requestAnimationFrame(loop);
+  }
+  loop();
+  const grow   = () => el.classList.add('hover');
+  const shrink = () => el.classList.remove('hover');
+  document.addEventListener('mouseover', e => {
+    if(document.body.dataset.slide !== '2') return;
+    if(e.target.closest('a, .thumb, .thumb-cell, .strip')) grow();
+  });
+  document.addEventListener('mouseout', e => {
+    if(e.target.closest('a, .thumb, .thumb-cell, .strip')) shrink();
+  });
+})();
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+preload().then(() => {
+  setTimeout(() => {
+    preEl.classList.add('gone');
+    if(window.gsap){
+      gsap.from('#s1 #particles',   { opacity: 0, duration: 1.4, ease: 'power2.out', delay: 0.1 });
+      gsap.from('#s1 .scrollhint',  { opacity: 0, duration: 1.0, ease: 'power2.out', delay: 0.9 });
+    }
+  }, 250);
+});
+</script>
+</body>
+</html>
